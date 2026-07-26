@@ -1,0 +1,5 @@
+ani-cli
+rustdesk-bin
+yay-bin
+yt-x
+zen-browser-bin

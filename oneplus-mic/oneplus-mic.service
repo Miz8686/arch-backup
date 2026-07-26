@@ -1,0 +1,13 @@
+[Unit]
+Description=OnePlus 8T microphone forward via scrcpy
+After=pipewire.service wireplumber.service pipewire-pulse.service
+Wants=pipewire.service wireplumber.service pipewire-pulse.service
+
+[Service]
+ExecStart=/usr/local/bin/oneplus-mic.sh
+Restart=on-failure
+RestartSec=5
+StartLimitIntervalSec=0
+
+[Install]
+WantedBy=default.target

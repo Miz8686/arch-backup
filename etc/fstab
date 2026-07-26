@@ -1,0 +1,13 @@
+# Static information about the filesystems.
+# See fstab(5) for details.
+
+# <file system> <dir> <type> <options> <dump> <pass>
+# /dev/sdb2
+UUID=d9646219-b735-4720-ac6c-74b4f125f02d	/         	ext4      	rw,relatime	0 1
+
+# /dev/sdb1
+UUID=D684-439A      	/boot     	vfat      	rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro	0 2
+
+# /dev/sdb3
+UUID=34381dfe-b104-452c-b00d-faaa06c7ee41	/home     	ext4      	rw,relatime	0 2
+

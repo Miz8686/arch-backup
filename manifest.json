@@ -1,0 +1,59 @@
+{
+  "system": {
+    "user": "miz",
+    "hostname": "Archie",
+    "distro": "Arch Linux",
+    "kernel": "linux-zen",
+    "shell": "zsh (powerlevel10k)",
+    "date": "2026-07-16"
+  },
+  "packages": {
+    "total_explicit": 107,
+    "repo_packages_file": "packages/explicit.txt",
+    "aur_packages_file": "packages/aur.txt",
+    "aur_packages": ["ani-cli", "rustdesk-bin", "yay-bin", "yt-x", "zen-browser-bin"]
+  },
+  "audio": {
+    "server": "pipewire + wireplumber",
+    "viper_surround": "spatial audio via filter-chain",
+    "oneplus_mic": "OnePlus 8T → ADB/scrcpy → virtual source"
+  },
+  "keybindings": {
+    "mod": "Mod4 (Super)",
+    "file": ".config/i3/config",
+    "details": "Full reference in README.md"
+  },
+  "autostart": [
+    "xrdb -load ~/.Xresources",
+    "feh --randomize --bg-fill ~/Pictures/wallpapers/*",
+    "xset s 1800 1800 + xset dpms 0 0 1800",
+    "polybar main (after pactl ready, up to 10s wait)",
+    "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
+    "~/.config/i3/autotiling.py",
+    "dunst, nm-applet, clipmenud, volumeicon",
+    "xss-lock -- ~/.config/i3/lock.sh &",
+    "sleep 3 && pactl set-default-sink effect_input.viper_surround"
+  ],
+  "systemd_services": {
+    "user": ["mpd.service", "viper-surround.service", "oneplus-mic.service"],
+    "system": ["ly", "systemd-networkd", "systemd-resolved", "systemd-timesyncd", "udisks2", "fstrim.timer", "bluetooth", "zerotier-one"]
+  },
+  "performance_tweaks": {
+    "kernel": "linux-zen",
+    "swappiness": 10,
+    "vfs_cache_pressure": 50,
+    "zram": "zstd / 3.7G",
+    "mtu": 1492,
+    "fstrim": true
+  },
+  "removed_bloat": [
+    "plymouth", "xterm", "i3blocks", "i3status", "nano", "vim",
+    "linux (stock kernel)"
+  ],
+  "boot": {
+    "type": "limine",
+    "format": "UKI (unified kernel image)",
+    "uki_path": "/boot/EFI/Linux/arch-linux-zen.efi",
+    "kernel_cmdline": "root=PARTUUID=REPLACE_ME zswap.enabled=0 rw rootfstype=ext4"
+  }
+}
