@@ -117,7 +117,7 @@
     ]
   },
   "performance_tweaks": {
-    "kernel": "linux-zen, Limine UKI, zswap disabled, mitigations=off, nowatchdog, quiet loglevel=3",
+    "kernel": "linux-zen, Limine UKI, zswap disabled, mitigations=off, nowatchdog, quiet loglevel=3, usbhid.kbpoll=1 (1ms USB keyboard polling)",
     "cpu_governor": "performance (udev rule 50-cpu-performance.rules)",
     "zram": "lz4, 3.7G swap (~half of 8GB)",
     "sysctl": {
@@ -132,7 +132,8 @@
     "journald": "SystemMaxUse=200M, RuntimeMaxUse=64M",
     "paccache": "PACCACHE_ARGS=-k1 (keep only newest cached version), weekly timer",
     "wait_online": "systemd-networkd-wait-online --any drop-in; enp2s0-nat.service now orders only after systemd-networkd (not network-online.target), so the ~3.4s laptop-Ethernet carrier wait no longer blocks boot",
-    "boot_measured": "10.24s total (2.84s firmware + 0.46s loader + 2.25s kernel + 4.68s userspace) measured before the enp2s0-nat ordering change; ~3.4s of that userspace was the blocking wait-online, now removed from the boot critical chain"
+    "boot_measured": "10.24s total (2.84s firmware + 0.46s loader + 2.25s kernel + 4.68s userspace) measured before the enp2s0-nat ordering change; ~3.4s of that userspace was the blocking wait-online, now removed from the boot critical chain",
+    "keyboard_polling": "usbhid.kbpoll=1 forces 1ms polling for the low-speed c0f4:02f5 USB keyboard (was using its 10ms/100Hz endpoint interval)"
   },
   "lock_suspend_fix": {
     "cause": "USB keyboard System Control/Consumer Control emitted KEY_SLEEP spuriously; systemd-logind logged 'Suspend key pressed short', suspended, and swayidle before-sleep locked the screen",
@@ -149,7 +150,7 @@
     "format": "UKI (unified kernel image)",
     "uki_path": "/boot/EFI/Linux/arch-linux-zen.efi",
     "limine_conf": "system/boot/limine.conf",
-    "kernel_cmdline": "root=PARTUUID=932b91e8-7a92-4142-aae9-408fad1387f5 zswap.enabled=0 rw rootfstype=ext4 mitigations=off nowatchdog quiet loglevel=3",
+    "kernel_cmdline": "root=PARTUUID=932b91e8-7a92-4142-aae9-408fad1387f5 zswap.enabled=0 rw rootfstype=ext4 mitigations=off nowatchdog quiet loglevel=3 usbhid.kbpoll=1",
     "partitions": {
       "/": "ext4 UUID=6fa50180-6c2b-41bc-b2ea-ea8b7902d6a7 (/dev/sdb2)",
       "/boot": "vfat UUID=EB8E-AC33 (/dev/sdb1)",
@@ -160,5 +161,10 @@
   "secrets": {
     "included": "only the public Ly-login SSH key (laptop/ly-login.pub); no private keys, no SSH host keys, no VNC password, no browser profiles",
     "vnc_password": "placeholder CHANGE_ME_VNC_PASSWORD in wayvnc/config and laptop/laptop-viewer.sh; install.sh fills it from VNC_PASSWORD or generates one, laptop/setup-laptop.sh prompts or takes VNC_PASSWORD"
+  },
+  "keyboard_latency_fix": {
+    "cause": "USB keyboard c0f4:02f5 is a low-speed 1.5Mbps device advertising bInterval=10ms (100Hz polling); each keypress could wait up to 10ms before the host polled it",
+    "fix": "kernel cmdline usbhid.kbpoll=1 sets usbhid polling interval to 1ms; live session applied by setting /sys/module/usbhid/parameters/kbpoll=1 and rebinding 2-1.5:1.0/1.1; persisted in /boot/EFI/BOOT/limine.conf and /etc/kernel/cmdline",
+    "verified": "kbpoll=1 active; keyboard interfaces rebound; Sway reopened /dev/input/event3; no USB/HID errors"
   }
 }

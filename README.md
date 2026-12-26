@@ -29,7 +29,7 @@ This repository is the full top-to-bottom audit/cleanup result and replaces the 
 | `laptop/` | Laptop-side setup: `setup-laptop.sh`, `laptop-viewer.sh` (VNC password placeholder filled at setup time), `10-desktop-audio.conf` (VBAN receiver with `node.linger=true`), `lock-volume.sh` + `laptop-volume.service` (locks laptop sink at 100% unmuted), `ly-login-fallback.sh` + `.desktop` + `ly-login.pub`, LXQt autostart files. |
 | `system/etc/` | Raw mirror of relevant `/etc` files: `fstab`, `hostname`, `locale.conf`, `vconsole.conf`, `hosts`, `environment`, `makepkg.conf`, `pacman.conf`, `pacman.d/{mirrorlist,hooks/99-limine.hook}`, `kernel/cmdline`, `mkinitcpio.conf`, `mkinitcpio.d/linux-zen.preset`, `ly/config.ini`, `ssh/sshd_config` + `sshd_config.d/10-laptop-ly-login.conf`, `sysctl.d/{90-enp2s0-nat,99-performance}.conf`, `systemd/{zram-generator.conf,journald.conf.d/10-size.conf,network/*,system/*}`, `udev/rules.d/*` (CPU governor, SSD scheduler, OnePlus mic, EDL), `conf.d/pacman-contrib`, GTK/profile files. |
 | `system/etc/systemd/logind.conf.d/10-ignore-suspend-key.conf` | Ignores the USB keyboard's spurious hardware Sleep/Suspend key (it was suspending the desktop and causing `swayidle`'s `before-sleep` lock). The Sway power menu's `suspend` still works. |
-| `system/boot/limine.conf` | Active Limine boot menu (deployed to `/boot/EFI/BOOT/limine.conf`). |
+| `system/boot/limine.conf` | Active Limine boot menu (deployed to `/boot/EFI/BOOT/limine.conf`), including `usbhid.kbpoll=1` for 1 ms USB keyboard polling. |
 | `system/usr/local/` | Raw backup of custom `/usr/local/bin/*` scripts (OnePlus helpers, `ly-keyinject-client`, `polymc`, `qt5ct`, `rustdesk-drm`) and `/usr/local/libexec/ly-keyinjectd`. |
 | `system/user/oneplus-mic.service` | User unit for the OnePlus 8T microphone (script + udev rule are in `system/usr/local/bin` and `system/etc/udev/rules.d`). |
 | `system/papirus-folders-ember.sh` | Recolors Papirus folder icons to Moonlit-Ember copper/peach. |
@@ -88,7 +88,7 @@ These are backed up under `system/` for exact same-machine recovery, but `instal
 | Backup | Target | Notes |
 |---|---|---|
 | `system/etc/fstab` | `/etc/fstab` | Current UUIDs: `/` `6fa50180-…`, `/boot` `EB8E-AC33`, `/home` `2102e342-…`, `/mnt/bulk` NTFS automount. Update if reinstalled. |
-| `system/boot/limine.conf` | `/boot/EFI/BOOT/limine.conf` | UKI entry + `mitigations=off nowatchdog quiet loglevel=3`. Update `root=PARTUUID=932b91e8-…` for a new disk. |
+| `system/boot/limine.conf` | `/boot/EFI/BOOT/limine.conf` | UKI entry + `mitigations=off nowatchdog quiet loglevel=3 usbhid.kbpoll=1` (1 ms USB keyboard polling). Update `root=PARTUUID=932b91e8-…` for a new disk. |
 | `system/etc/kernel/cmdline` | `/etc/kernel/cmdline` | Kept in sync with the active Limine entry. |
 | `system/etc/mkinitcpio.conf`, `system/etc/mkinitcpio.d/linux-zen.preset` | `/etc/mkinitcpio.conf`, `/etc/mkinitcpio.d/linux-zen.preset` | UKI output `/boot/EFI/Linux/arch-linux-zen.efi`. |
 | `system/etc/makepkg.conf` | `/etc/makepkg.conf` | `-march=native`, `MAKEFLAGS="-j4"`, `RUSTFLAGS="-Copt-level=3 -Ctarget-cpu=native"`. |
@@ -214,6 +214,7 @@ ssh -i /root/.ssh/id_ed25519 miz@192.168.50.40 \
 - **Shell/launchers:** `~/.local/bin` added to `PATH`; `xwayland-warmup.sh` uses `$HOME`; `featherpad` config sanitized (no personal recent file path); dead `appmenu.sh`, old `.config/*.bak*`/logs, duplicate `coffee-dusk` Qt palettes and stale `mpd` drop-in removed.
 - **Theme/Ly polish:** corrected `themes/moonlit-ember/index.theme` (Papirus-Dark / Bibata-Modern-Classic) and replaced the fake SVG `.png` thumbnail with a real PNG; Ly login colors updated from old pink/blue Coffee-Dusk to Moonlit-Ember teal/copper/peach; Waybar focused-workspace CSS order fixed so the active workspace is clearly copper.
 - **Spontaneous lock/suspend fix:** the USB keyboard's Sleep/Suspend key was firing spuriously (`systemd-logind: Suspend key pressed short`), suspending the desktop and making `swayidle`'s `before-sleep` hook lock the screen. `/etc/systemd/logind.conf.d/10-ignore-suspend-key.conf` now sets `HandleSuspendKey=ignore` (plus long-press/hibernate equivalents), keeping the Sway power menu's `systemctl suspend` working.
+- **USB keyboard latency fix:** the low-speed `c0f4:02f5` keyboard reported a 10 ms interrupt interval (100 Hz polling), adding up to 10 ms of input latency per keypress. Kernel cmdline now sets `usbhid.kbpoll=1` (1 ms polling); applied live by rebinding the keyboard HID interfaces and persisted in Limine plus `/etc/kernel/cmdline` for future UKI rebuilds.
 - **Sway polish:** clipboard binding no longer wipes clipboard on cancel; volume raise capped at 100%; laptop wallpaper path uses `$HOME`.
 - **Home clutter cleanup:** removed old RustDesk `.deb` extraction leftovers (`control.tar.xz`, `data.tar.xz`, `debian-binary`), obsolete portal-fix note/script, and old Coffee-Dusk theme tarball.
 - **Security cleanup:** VNC password removed from the public repo (placeholder + generated/prompted at install time); README no longer prints credentials.
