@@ -1,0 +1,36 @@
+/* Moonlit-Ember browser chrome — matches desktop palette */
+:root {
+  --zen-primary-color: #cb8661 !important;
+  --zen-branding-dark: #0c1214 !important;
+  --zen-branding-paper: #eadfd2 !important;
+  --zen-dialog-background: #131b1d !important;
+  --zen-urlbar-background: #1a2527 !important;
+  --zen-main-browser-background: #131b1d !important;
+  --zen-main-browser-background-toolbar: #131b1d !important;
+  --zen-main-browser-background-old: #131b1d !important;
+  --zen-main-browser-background-toolbar-old: #131b1d !important;
+  --zen-themed-toolbar-bg-transparent: #0c1214 !important;
+  --zen-colors-tertiary: #0c1214 !important;
+  --zen-colors-hover-bg: #34484a !important;
+  --zen-colors-border: #34484a !important;
+  --zen-colors-input-bg: #131b1d !important;
+  --lwt-accent-color: #0c1214 !important;
+  --lwt-text-color: #eadfd2 !important;
+  --toolbar-bgcolor: #131b1d !important;
+  --toolbar-color: #eadfd2 !important;
+  --tab-selected-bgcolor: #243335 !important;
+  --tab-selected-textcolor: #eadfd2 !important;
+  --tab-border-radius: 7px !important;
+  --arrowpanel-background: #1a2527 !important;
+  --arrowpanel-color: #eadfd2 !important;
+  --arrowpanel-border-color: #cb8661 !important;
+  --sidebar-background-color: #131b1d !important;
+  --sidebar-text-color: #eadfd2 !important;
+  --newtab-background-color: #131b1d !important;
+  --in-content-page-background: #131b1d !important;
+  --in-content-page-color: #eadfd2 !important;
+  --in-content-primary-button-background: #cb8661 !important;
+  --in-content-primary-button-text-color: #0c1214 !important;
+  --color-accent-primary: #cb8661 !important;
+  --focus-outline-color: #e0a17d !important;
+}

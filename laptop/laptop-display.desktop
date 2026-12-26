@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop Secondary Display
+Comment=Fullscreen TigerVNC viewer for Archie desktop workspaces 6-10
+Exec=/home/miz/.config/tigervnc/laptop-viewer.sh
+Terminal=false
+Hidden=false
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=LXQt;

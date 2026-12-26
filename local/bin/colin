@@ -1,0 +1,10 @@
+#!/bin/bash
+# Colin McRae Rally 04 — portable Wine launcher (mirrors the nfsu2 pattern)
+export WINEPREFIX="$HOME/Games/wineprefix"
+export WINEDEBUG=-all
+# MESA GL threading is a win on this old Intel box
+export MESA_GLTHREAD=true
+export vblank_mode=0
+export __GL_SYNC_TO_VBLANK=0
+cd "$HOME/Games/Colin-McRae-Rally-04" || exit 1
+exec wine cmr4.exe "$@"

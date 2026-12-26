@@ -1,0 +1,17 @@
+#!/bin/bash
+# Use phone as remote keyboard via ADB
+# Press keys on PC, phone types (or vice versa)
+SERIAL=26d938b1
+
+if [ "$1" = "press" ]; then
+    # Send keyevent from PC to phone
+    adb -s $SERIAL shell "input keyevent $2" 2>/dev/null
+    echo "Sent keyevent $2 to phone"
+elif [ "$1" = "listener" ]; then
+    # Set up a loop that reads PC input and sends to phone (requires setup)
+    echo "Remote keyboard listener mode"
+    echo "Use: oneplus-remote-keyboard press <keycode>"
+else
+    echo "Usage: oneplus-remote-keyboard press <keycode>  # e.g., up/down/enter"
+    echo "       oneplus-remote-keyboard listener"
+fi

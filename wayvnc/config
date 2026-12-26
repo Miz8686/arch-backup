@@ -1,0 +1,11 @@
+# wayvnc — secondary laptop display (Sway HEADLESS-1) over the direct Ethernet link.
+# Also capture the laptop's keyboard/touchpad as virtual Sway input devices.
+address=192.168.50.1
+port=5900
+enable_auth=true
+username=miz
+password=CHANGE_ME_VNC_PASSWORD
+rsa_private_key_file=/home/miz/.config/wayvnc/rsa_key.pem
+private_key_file=/home/miz/.config/wayvnc/tls_key.pem
+certificate_file=/home/miz/.config/wayvnc/tls_cert.pem
+xkb_layout=us

@@ -1,0 +1,6 @@
+#!/bin/bash
+# Java wrapper for Minecraft on Ivy Bridge: lies about GL 4.4 so 1.21's
+# version check passes on crocus (which really maxes at 3.3).
+export MESA_GL_VERSION_OVERRIDE=4.4
+export MESA_GLSL_VERSION_OVERRIDE=440
+exec /usr/lib/jvm/java-21-openjdk/bin/java "$@"

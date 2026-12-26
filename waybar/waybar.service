@@ -1,0 +1,14 @@
+[Unit]
+Description=Waybar status bar (Moonlit-Ember)
+Documentation=man:waybar(5)
+# Started by sway, not by graphical-session.target.
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/waybar
+# Waybar once exited silently a second after login; keep it alive no matter what.
+Restart=always
+RestartSec=1
+# Deliberate `systemctl --user stop waybar` still stops it (stop is not a failure).
+KillMode=mixed
+TimeoutStopSec=5

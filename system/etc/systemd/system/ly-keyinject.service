@@ -1,0 +1,12 @@
+[Unit]
+Description=Inject desktop Ly password from laptop fallback into tty1
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/ly-keyinjectd
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

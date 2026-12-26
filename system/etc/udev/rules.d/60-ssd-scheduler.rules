@@ -1,0 +1,2 @@
+# SATA SSD: mq-deadline avoids BFQ overhead on the old dual-core CPU (HDD keeps BFQ).
+ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"

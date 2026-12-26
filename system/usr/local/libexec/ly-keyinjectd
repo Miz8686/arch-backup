@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Moonlit-Ember — inject a Ly login password into the desktop's tty1.
+
+The laptop fallback prompt sends the password over a restricted SSH forced
+command (ly-keyinject-client -> /run/ly-keyinject.sock).  This root-only daemon
+validates that the desktop is actually sitting at the Ly password prompt and
+then types the password plus Enter into the active Linux VT through uinput.
+
+We deliberately never log or persist the password.
+"""
+import errno
+import fcntl
+import os
+import pwd
+import signal
+import socket
+import struct
+import sys
+import time
+
+SOCKET_PATH = "/run/ly-keyinject.sock"
+SOCKET_USER = "miz"
+MAX_PASSWORD = 128
+MAX_REQUEST = 4096
+MIN_UPTIME = 25.0
+EXPECTED_TTY = "tty1"
+
+# Linux uinput / input-event constants (x86_64).
+UI_DEV_CREATE = 0x5501
+UI_DEV_DESTROY = 0x5502
+UI_SET_EVBIT = 0x40045564
+UI_SET_KEYBIT = 0x40045565
+EV_SYN = 0x00
+EV_KEY = 0x01
+KEY_LEFTSHIFT = 42
+KEY_ENTER = 28
+
+# US QWERTY evdev key codes for unshifted keys.
+BASE_KEYS = {
+    "a": 30, "b": 48, "c": 46, "d": 32, "e": 18, "f": 33, "g": 34,
+    "h": 35, "i": 23, "j": 36, "k": 37, "l": 38, "m": 50, "n": 49,
+    "o": 24, "p": 25, "q": 16, "r": 19, "s": 31, "t": 20, "u": 22,
+    "v": 47, "w": 17, "x": 45, "y": 21, "z": 44,
+    "1": 2, "2": 3, "3": 4, "4": 5, "5": 6, "6": 7, "7": 8, "8": 9,
+    "9": 10, "0": 11,
+    "-": 12, "=": 13, "[": 26, "]": 27, "\\": 43, ";": 39, "'": 40,
+    "`": 41, ",": 51, ".": 52, "/": 53, " ": 57,
+}
+SHIFTED_KEYS = {
+    "!": "1", "@": "2", "#": "3", "$": "4", "%": "5", "^": "6",
+    "&": "7", "*": "8", "(": "9", ")": "0", "_": "-", "+": "=",
+    "{": "[", "}": "]", "|": "\\", ":": ";", '"': "'", "~": "`",
+    "<": ",", ">": ".", "?": "/",
+}
+
+
+class UnsupportedCharacter(Exception):
+    pass
+
+
+def log(message):
+    print("ly-keyinjectd: " + message, file=sys.stderr, flush=True)
+
+
+def char_to_key(ch):
+    """Return (evdev_keycode, needs_shift) for a printable US-ASCII char."""
+    if ch in BASE_KEYS:
+        return BASE_KEYS[ch], False
+    if ch in SHIFTED_KEYS:
+        return BASE_KEYS[SHIFTED_KEYS[ch]], True
+    if "A" <= ch <= "Z":
+        return BASE_KEYS[ch.lower()], True
+    raise UnsupportedCharacter(ch)
+
+
+def build_key_plan(text):
+    plan = []
+    for ch in text:
+        plan.append(char_to_key(ch))
+    plan.append((KEY_ENTER, False))
+    return plan
+
+
+def _emit(fd, ev_type, code, value):
+    now = time.time()
+    sec = int(now)
+    usec = int((now - sec) * 1_000_000)
+    os.write(fd, struct.pack("llHHi", sec, usec, ev_type, code, value))
+
+
+def _sync(fd):
+    _emit(fd, EV_SYN, 0, 0)
+
+
+def _tap(fd, code, shift):
+    if shift:
+        _emit(fd, EV_KEY, KEY_LEFTSHIFT, 1)
+    _emit(fd, EV_KEY, code, 1)
+    _sync(fd)
+    time.sleep(0.012)
+    _emit(fd, EV_KEY, code, 0)
+    if shift:
+        _emit(fd, EV_KEY, KEY_LEFTSHIFT, 0)
+    _sync(fd)
+    time.sleep(0.014)
+
+
+def inject_text(text):
+    """Type text followed by Enter into the active VT through /dev/uinput."""
+    plan = build_key_plan(text)
+
+    needed = {code for code, _ in plan}
+    if any(shift for _, shift in plan):
+        needed.add(KEY_LEFTSHIFT)
+    needed.add(KEY_ENTER)
+
+    fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+    try:
+        fcntl.ioctl(fd, UI_SET_EVBIT, EV_SYN)
+        fcntl.ioctl(fd, UI_SET_EVBIT, EV_KEY)
+        for code in sorted(needed):
+            fcntl.ioctl(fd, UI_SET_KEYBIT, code)
+
+        dev = struct.pack(
+            "<80sHHHHi256i",
+            b"Moonlit-Ember Ly remote keyboard",
+            0x03, 0x1234, 0x5678, 1, 0,
+            *([0] * 256),
+        )
+        os.write(fd, dev)
+        fcntl.ioctl(fd, UI_DEV_CREATE)
+        time.sleep(0.30)
+
+        for code, shift in plan:
+            _tap(fd, code, shift)
+        time.sleep(0.25)
+    finally:
+        try:
+            fcntl.ioctl(fd, UI_DEV_DESTROY)
+        except OSError:
+            pass
+        time.sleep(0.10)
+        os.close(fd)
+
+
+def _proc_names(wanted):
+    found = set()
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return found
+    for name in entries:
+        if not name.isdigit():
+            continue
+        try:
+            with open(f"/proc/{name}/comm", "r", encoding="ascii", errors="replace") as f:
+                comm = f.read().strip()
+        except OSError:
+            continue
+        if comm in wanted:
+            found.add(comm)
+    return found
+
+
+def ly_is_ready():
+    """True only when Ly is at its login prompt and Sway is not running."""
+    try:
+        with open("/proc/uptime", "r", encoding="ascii") as f:
+            uptime = float(f.read().split()[0])
+    except (OSError, ValueError, IndexError):
+        return False
+    # Avoid racing the boot-time autologin before Sway has started.
+    if uptime < MIN_UPTIME:
+        return False
+
+    procs = _proc_names({"sway", "ly-dm"})
+    if "sway" in procs or "ly-dm" not in procs:
+        return False
+
+    try:
+        with open("/sys/class/tty/tty0/active", "r", encoding="ascii") as f:
+            active = f.read().strip()
+    except OSError:
+        return False
+    return active == EXPECTED_TTY
+
+
+def handle_request(data):
+    if data in (b"STATUS", b"STATUS\n"):
+        return "ly" if ly_is_ready() else "busy"
+
+    if not data.startswith(b"LOGIN\n"):
+        return "err"
+    raw = data[len(b"LOGIN\n"):]
+    if raw.endswith(b"\n"):
+        raw = raw[:-1]
+    if not raw or len(raw) > MAX_PASSWORD * 4:
+        return "err"
+    try:
+        password = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return "err"
+    if not password or len(password) > MAX_PASSWORD or "\n" in password or "\x00" in password:
+        return "err"
+
+    # Validate the entire string before creating a uinput device.
+    try:
+        build_key_plan(password)
+    except UnsupportedCharacter:
+        return "err"
+
+    if not ly_is_ready():
+        return "busy"
+
+    inject_text(password)
+    log(f"injected Ly login attempt ({len(password)} chars)")
+    return "ok"
+
+
+def read_request(conn):
+    chunks = []
+    total = 0
+    conn.settimeout(1.5)
+    while True:
+        try:
+            chunk = conn.recv(1024)
+        except socket.timeout:
+            break
+        if not chunk:
+            break
+        chunks.append(chunk)
+        total += len(chunk)
+        if total > MAX_REQUEST:
+            break
+    return b"".join(chunks)[:MAX_REQUEST]
+
+
+def main():
+    running = True
+
+    def _stop(_signum, _frame):
+        nonlocal running
+        running = False
+
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)
+
+    try:
+        os.unlink(SOCKET_PATH)
+    except FileNotFoundError:
+        pass
+
+    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    srv.bind(SOCKET_PATH)
+    try:
+        pw = pwd.getpwnam(SOCKET_USER)
+        os.chown(SOCKET_PATH, pw.pw_uid, pw.pw_gid)
+    except KeyError:
+        pass
+    os.chmod(SOCKET_PATH, 0o600)
+    srv.listen(8)
+    srv.settimeout(1.0)
+    log("listening on " + SOCKET_PATH)
+
+    try:
+        while running:
+            try:
+                conn, _ = srv.accept()
+            except socket.timeout:
+                continue
+            except InterruptedError:
+                continue
+            except OSError as exc:
+                if exc.errno == errno.EINTR:
+                    continue
+                if not running:
+                    break
+                raise
+            with conn:
+                try:
+                    data = read_request(conn)
+                    reply = handle_request(data)
+                except Exception as exc:  # keep the daemon alive
+                    log(f"request failed: {exc!r}")
+                    reply = "err"
+                try:
+                    conn.sendall(reply.encode("ascii") + b"\n")
+                except OSError:
+                    pass
+    finally:
+        srv.close()
+        try:
+            os.unlink(SOCKET_PATH)
+        except FileNotFoundError:
+            pass
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,52 @@
+#!/bin/bash
+# Ultimate OnePlus 8T Desktop Assistant Launcher
+# Launches everything needed for an assistant experience
+
+SERIAL=26d938b1
+MIZ_UID=$(id -u miz)
+export XDG_RUNTIME_DIR="/run/user/$MIZ_UID"
+export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$MIZ_UID/bus"
+
+echo "=== Starting OnePlus 8T Desktop Assistant ==="
+
+# 1. Ensure Pipewire/Pulse is ready
+for i in $(seq 1 10); do
+    pactl info &>/dev/null && break
+    sleep 1
+done
+
+# 2. Ensure null sink & virtual source exist
+if ! pactl list sinks short 2>/dev/null | grep -q "phone-mic-sink"; then
+    echo "Creating phone-mic-sink..."
+    pactl load-module module-null-sink sink_name="phone-mic-sink" sink_properties="device.description=OnePlus_8T_Microphone" &>/dev/null
+fi
+
+if ! pactl list sources short 2>/dev/null | grep -q "output.phone-mic-input"; then
+    echo "Creating phone-mic-input virtual source..."
+    pactl load-module module-virtual-source source_name="output.phone-mic-input" master="phone-mic-sink.monitor" source_properties="device.description=OnePlus_8T_Microphone" &>/dev/null
+fi
+
+# 3. Set as default source
+pactl set-default-source "output.phone-mic-input" &>/dev/null
+
+# 4. Launch scrcpy in audio-only mode
+echo "Starting scrcpy audio assistant..."
+export SDL_AUDIODRIVER=pulse
+scrcpy --no-video --no-window --audio-source=mic --serial "$SERIAL" &
+ASSISTANT_PID=$!
+
+# 5. Route scrcpy audio to our sink in a loop
+echo "Routing scrcpy audio to phone-mic-sink..."
+while kill -0 "$ASSISTANT_PID" 2>/dev/null; do
+    sink_input=$(pactl list sink-inputs 2>/dev/null | grep -B 25 'application.name = "scrcpy"' | grep "Sink Input #" | sed 's/Sink Input #//' | head -1)
+    [ -z "$sink_input" ] && { sleep 2; continue; }
+    current_sink=$(pactl list sink-inputs 2>/dev/null | grep -A 20 "Sink Input #$sink_input" | grep "Sink:" | awk '{print $2}')
+    target_sink=$(pactl list sinks short 2>/dev/null | grep "phone-mic-sink" | awk '{print $1}')
+    [ -z "$target_sink" ] && { sleep 2; continue; }
+    if [ "$current_sink" != "$target_sink" ]; then
+        pactl move-sink-input "$sink_input" "$target_sink" 2>/dev/null
+    fi
+    sleep 3
+done
+
+echo "Assistant session ended."

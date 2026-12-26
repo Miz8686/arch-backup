@@ -1,0 +1,71 @@
+/* Moonlit-Ember Waybar — thin floating 3-pill layout, zero blur.
+   Palette sampled from the crescent-moon / ember-cloud wallpaper. */
+
+* {
+  font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+  font-size: 11px;
+  min-height: 0;
+  border: none;
+}
+
+window#waybar {
+  background: transparent;
+  color: #eadfd2;
+}
+
+.modules-left, .modules-center, .modules-right {
+  background: rgba(12, 18, 20, 0.88);
+  border: 1px solid rgba(203, 134, 97, 0.30);
+  border-radius: 10px;
+  padding: 1px 6px;
+  margin: 0;
+}
+
+#workspaces button {
+  color: #a8a295;
+  background: transparent;
+  padding: 3px 9px;
+  margin: 3px 2px;
+  border-radius: 7px;
+}
+#workspaces button.persistent { color: #5f7372; }
+#workspaces button.visible { color: #eadfd2; background: #243335; }
+#workspaces button.focused {
+  color: #0c1214;
+  background: #cb8661;
+  font-weight: bold;
+}
+#workspaces button.urgent { color: #0c1214; background: #c9614f; }
+#workspaces button:hover { background: #34484a; color: #eadfd2; }
+
+#mode, #scratchpad { color: #e0a17d; padding: 0 8px; font-weight: bold; }
+
+#cpu, #memory, #temperature { padding: 3px 10px; margin: 3px 2px; border-radius: 7px; }
+#cpu { color: #7e9ba8; }
+#memory { color: #b08d7e; }
+#temperature { color: #8da18f; }
+#temperature.critical { color: #0c1214; background: #c9614f; font-weight: bold; }
+
+#network, #wireplumber, #clock, #tray {
+  padding: 3px 10px;
+  margin: 3px 2px;
+  border-radius: 7px;
+}
+#network { color: #7e9ba8; }
+#network.disconnected { color: #c9614f; }
+#wireplumber { color: #b08d7e; }
+#wireplumber.muted { color: #566968; }
+#clock {
+  color: #0c1214;
+  background: #cb8661;
+  font-weight: bold;
+}
+#tray { padding: 3px 8px; }
+
+tooltip {
+  background: #1a2527;
+  border: 1px solid #cb8661;
+  border-radius: 8px;
+  color: #eadfd2;
+  padding: 6px;
+}

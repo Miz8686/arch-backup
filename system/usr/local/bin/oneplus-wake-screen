@@ -1,0 +1,5 @@
+#!/bin/bash
+# Wake the phone screen via ADB
+SERIAL=26d938b1
+adb -s $SERIAL shell "input keyevent 26" 2>/dev/null  # KEYCODE_POWER
+echo "Phone screen toggled"

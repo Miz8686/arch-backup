@@ -1,0 +1,17 @@
+#!/bin/bash
+# Auto-connect phone to preferred WiFi when plugged in
+SERIAL=26d938b1
+PREF_NETWORKS=("Toofast_NTFiber" "5G@ClassicTech" "AndroidAP_7358" "ArchBTW" "COMMON-HGU")
+
+echo "Checking WiFi networks..."
+for net in "${PREF_NETWORKS[@]}"; do
+    result=$(adb -s $SERIAL shell "dumpsys connectivity | grep -o '$net' | head -1" 2>/dev/null)
+    if [ -n "$result" ]; then
+        echo "Network $net found, attempting connect..."
+        adb -s $SERIAL shell "svc wifi enable" 2>/dev/null
+        adb -s $SERIAL shell "wpa_cli -i wlan0 reconfigure" 2>/dev/null
+        sleep 2
+        echo "Connected to $net"
+        break
+    fi
+done

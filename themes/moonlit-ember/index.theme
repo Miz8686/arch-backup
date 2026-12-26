@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Moonlit-Ember
+Comment=Moonlit-Ember — deep teal night with copper ember accents
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=moonlit-ember
+IconTheme=Papirus-Dark
+CursorTheme=Bibata-Modern-Classic
+ButtonLayout=close,minimize,maximize:menu

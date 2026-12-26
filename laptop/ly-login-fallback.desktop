@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop Ly Login Fallback
+Comment=Prompt on the laptop for the desktop Ly password when the desktop session is logged out
+Exec=/home/miz/.config/laptop/ly-login-fallback.sh
+Terminal=false
+Hidden=false
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=LXQt;

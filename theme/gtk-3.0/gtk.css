@@ -1,0 +1,27 @@
+/* Moonlit-Ember recolor on top of the retinted Moonlit-Ember GTK theme.
+   Tokens sampled from the crescent-moon / ember-cloud wallpaper. */
+
+@define-color theme_base_color #131b1d;
+@define-color theme_bg_color #131b1d;
+@define-color theme_fg_color #eadfd2;
+@define-color theme_text_color #eadfd2;
+@define-color theme_selected_bg_color #cb8661;
+@define-color theme_selected_fg_color #0c1214;
+@define-color theme_unfocused_base_color #131b1d;
+@define-color theme_unfocused_bg_color #131b1d;
+@define-color theme_unfocused_fg_color #eadfd2;
+@define-color theme_unfocused_text_color #eadfd2;
+@define-color theme_unfocused_selected_bg_color #cb8661;
+@define-color theme_unfocused_selected_fg_color #0c1214;
+@define-color insensitive_base_color #0c1214;
+@define-color insensitive_bg_color #131b1d;
+@define-color insensitive_fg_color #566968;
+@define-color content_view_bg #131b1d;
+@define-color text_view_bg #131b1d;
+@define-color placeholder_text_color #a8a295;
+@define-color error_color #c9614f;
+@define-color success_color #8da18f;
+@define-color warning_color #d6b07a;
+@define-color accent_color #cb8661;
+@define-color accent_bg_color #cb8661;
+@define-color accent_fg_color #0c1214;

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=LXQt Screen Saver Autostart
+Exec=/usr/bin/xscreensaver -no-splash
+Hidden=true

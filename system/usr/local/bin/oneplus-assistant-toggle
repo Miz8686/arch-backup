@@ -1,0 +1,12 @@
+#!/bin/bash
+SERIAL=26d938b1
+if pgrep -f "scrcpy --no-video" >/dev/null 2>&1; then
+    echo "Killing scrcpy audio assistant..."
+    pkill -f "scrcpy --no-video --audio-source=mic --serial $SERIAL"
+    echo "Assistant stopped."
+else
+    echo "Starting scrcpy audio assistant..."
+    nohup su miz -c 'export XDG_RUNTIME_DIR=/run/user/1000; export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; export SDL_AUDIODRIVER=pulse; scrcpy --no-video --no-window --audio-source=mic --serial "$SERIAL" &' > /tmp/assistant.log 2>&1
+    sleep 2
+    echo "Assistant started. Say 'Hey Google' for voice commands."
+fi

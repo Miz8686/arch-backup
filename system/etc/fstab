@@ -1,0 +1,16 @@
+# Static information about the filesystems.
+# See fstab(5) for details.
+
+# <file system> <dir> <type> <options> <dump> <pass>
+# /dev/sdb2
+UUID=6fa50180-6c2b-41bc-b2ea-ea8b7902d6a7	/         	ext4      	rw,relatime	0 1
+
+# /dev/sdb1
+UUID=EB8E-AC33      	/boot     	vfat      	rw,relatime,fmask=0177,dmask=0077,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 0
+
+# /dev/sdb3
+UUID=2102e342-60d0-4747-bace-09cffd625dbb	/home     	ext4      	rw,relatime	0 2
+
+
+# Bulk storage HDD: automount on first access, no password, miz owns files
+UUID=B0A4DE16A4DDDEC2	/mnt/bulk	ntfs-3g	defaults,noatime,uid=1000,gid=1000,dmask=022,fmask=133,noauto,x-systemd.automount,x-systemd.idle-timeout=600	0 0

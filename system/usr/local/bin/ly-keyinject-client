@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Restricted SSH forced command on the desktop.
+
+The laptop's dedicated ly-login key may only run this command.  It forwards
+the request read from stdin to the root ly-keyinjectd Unix socket and prints
+the small response ("ly"/"busy"/"ok"/"err").
+"""
+import socket
+import sys
+
+SOCKET_PATH = "/run/ly-keyinject.sock"
+MAX_REQUEST = 4096
+
+
+def main():
+    data = sys.stdin.buffer.read(MAX_REQUEST)
+    if not data:
+        return 2
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(8.0)
+    try:
+        s.connect(SOCKET_PATH)
+        s.sendall(data)
+        s.shutdown(socket.SHUT_WR)
+        out = bytearray()
+        while True:
+            chunk = s.recv(1024)
+            if not chunk:
+                break
+            out.extend(chunk)
+            if len(out) > 64:
+                break
+    except OSError:
+        return 1
+    finally:
+        s.close()
+    sys.stdout.buffer.write(bytes(out))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

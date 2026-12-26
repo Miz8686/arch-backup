@@ -1,0 +1,5 @@
+#!/bin/bash
+SERIAL=26d938b1
+echo "Voice routine ready."
+echo "Use: adb -s \$SERIAL shell input keyevent 276  # focus Google search"
+echo "Or say 'Hey Google' if hotword is enabled."

@@ -1,79 +1,66 @@
 #!/bin/bash
+# One-shot restore of the Moonlit-Ember Arch desktop + laptop integration.
+# Run as the desktop user (miz), NOT root; sudo is used where needed.
+#
+#   bash bootstrap.sh
+#
+# Restores packages (repo + AUR), all user configs/theme/launchers, safe system
+# configs/services, then rebuilds the Unified Kernel Image.
 set -euo pipefail
 
 BACKUP_DIR="$(cd "$(dirname "$0")" && pwd)"
-USER_HOME="/home/miz"
+if [ "$(id -u)" -eq 0 ]; then
+    echo "Run bootstrap.sh as your normal desktop user (miz); it calls sudo for system steps." >&2
+    exit 1
+fi
+cd "$BACKUP_DIR"
 
-# ── 1. Packages ────────────────────────────────────────────────────────────
-echo "==> Installing repo packages..."
+echo "==> [1/5] Installing repo packages (explicit list)..."
 sudo pacman -S --needed --noconfirm - < "$BACKUP_DIR/packages/explicit.txt"
 
-echo "==> Installing AUR packages..."
-if ! command -v yay &>/dev/null; then
-    echo "yay not found — installing it first..."
-    cd /tmp
+echo "==> [2/5] Installing AUR packages..."
+if ! command -v yay >/dev/null 2>&1; then
+    echo "    yay not found — building yay-bin first..."
     sudo pacman -S --needed --noconfirm base-devel git
-    git clone https://aur.archlinux.org/yay-bin.git
-    cd yay-bin
-    chown -R "$USER:$USER" .
-    su "$USER" -c "makepkg -si --noconfirm"
-    cd /
+    rm -rf /tmp/yay-bin-build
+    git clone https://aur.archlinux.org/yay-bin.git /tmp/yay-bin-build
+    (cd /tmp/yay-bin-build && makepkg -si --noconfirm)
+    rm -rf /tmp/yay-bin-build
 fi
-yay -S --needed --noconfirm - < "$BACKUP_DIR/packages/aur.txt"
+if [ -s "$BACKUP_DIR/packages/aur.txt" ]; then
+    yay -S --needed --noconfirm - < "$BACKUP_DIR/packages/aur.txt"
+fi
 
-# ── 2. Configs (core: shell, audio, mpd, gtk/qt, services) ────────────────
-echo "==> Restoring core configs..."
-sudo tar -xzf "$BACKUP_DIR/core-configs.tar.gz" -C "$USER_HOME"
-sudo chown -R "$USER:$USER" "$USER_HOME"
+echo "==> [3/5] Restoring user + system configs (install.sh --system)..."
+"$BACKUP_DIR/install.sh" --system
 
-# ── 3. WM configs (i3, polybar, rofi, alacritty, dunst) ───────────────────
-echo "==> Restoring WM configs..."
-sudo tar -xzf "$BACKUP_DIR/wm-configs.tar.gz" -C "$USER_HOME"
-sudo chown -R "$USER:$USER" "$USER_HOME"
-chmod +x "$USER_HOME/.config/i3/autotiling.py" "$USER_HOME/.config/i3/lock.sh"
-chmod +x "$USER_HOME/.config/polybar/scripts/"* "$USER_HOME/.config/rofi/"*.sh
+echo "==> [4/5] Enabling user services..."
+systemctl --user daemon-reload 2>/dev/null || true
+if systemctl --user enable laptop-volume-sync.service oneplus-mic.service 2>/dev/null; then
+    :
+else
+    mkdir -p "$HOME/.config/systemd/user/default.target.wants"
+    for unit in laptop-volume-sync.service oneplus-mic.service; do
+        ln -sf "$HOME/.config/systemd/user/$unit" \
+            "$HOME/.config/systemd/user/default.target.wants/$unit"
+    done
+fi
 
-# ── 4. OnePlus microphone ─────────────────────────────────────────────────
-echo "==> Restoring OnePlus microphone setup..."
-sudo cp "$BACKUP_DIR/oneplus-mic/oneplus-mic.sh" /usr/local/bin/
-sudo chmod +x /usr/local/bin/oneplus-mic.sh
-cp "$BACKUP_DIR/oneplus-mic/oneplus-mic.service" "$USER_HOME/.config/systemd/user/"
-cp "$BACKUP_DIR/oneplus-mic/override.conf" "$USER_HOME/.config/systemd/user/mpd.service.d/"
-sudo cp "$BACKUP_DIR/oneplus-mic/99-oneplus-mic.rules" /etc/udev/rules.d/
-sudo udevadm control --reload-rules
-
-# ── 5. Wallpaper ───────────────────────────────────────────────────────────
-echo "==> Restoring wallpaper..."
-mkdir -p "$USER_HOME/Pictures/wallpapers" "$USER_HOME/Pictures/screenshots"
-cp "$BACKUP_DIR/wallpaper.jpg" "$USER_HOME/Pictures/wallpapers/horizon.jpg"
-
-# ── 6. System services ────────────────────────────────────────────────────
-echo "==> Enabling user services..."
-systemctl --user daemon-reload
-systemctl --user enable mpd.service viper-surround.service oneplus-mic.service
-
-echo "==> Enabling system services..."
-sudo systemctl enable --now fstrim.timer bluetooth
-sudo systemctl enable zerotier-one
-sudo systemctl enable ly
-
-# ── 7. Shell ───────────────────────────────────────────────────────────────
-echo "==> Setting zsh as default shell..."
-sudo chsh -s /usr/bin/zsh "$USER"
-
-# ── 8. Boot ────────────────────────────────────────────────────────────────
-echo "==> Generating UKI..."
+echo "==> [5/5] Rebuilding UKI (mkinitcpio -P)..."
 sudo mkinitcpio -P
 
-echo ""
-echo "╔══════════════════════════════════════════════════════════╗"
-echo "║  Restore complete!                                      ║"
-echo "║                                                          ║"
-echo "║  Next steps:                                             ║"
-echo "║  1. Verify bootloader (update limine.conf if needed)     ║"
-echo "║  2. Reboot                                               ║"
-echo "║  3. $mod+Shift+c to reload i3 config                     ║"
-echo "║  4. Open Zen → about:preferences → enable DRM            ║"
-echo "║                                                          ║"
-echo "║  See README.md for full documentation                    ║"
-echo "╚══════════════════════════════════════════════════════════╝"
+cat <<'EOF'
+
+╔══════════════════════════════════════════════════════════════╗
+║  Moonlit-Ember restore complete.                             ║
+║                                                              ║
+║  Next steps:                                                 ║
+║  1. Review system/etc/{fstab,kernel/cmdline} and             ║
+║     system/boot/limine.conf — update disk UUIDs/PARTUUID     ║
+║     for a new disk and copy to /boot/EFI/BOOT/limine.conf.   ║
+║  2. Reboot (Ly logs miz straight into Sway).                 ║
+║  3. Connect the OnePlus 8T via USB and authorize ADB once.   ║
+║  4. Open Zen -> Settings -> enable DRM content if needed.    ║
+║  See README.md for laptop-side setup and details.            ║
+╚══════════════════════════════════════════════════════════════╝
+EOF

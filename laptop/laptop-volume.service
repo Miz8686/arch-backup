@@ -1,0 +1,12 @@
+[Unit]
+Description=Lock laptop speaker sink at 100% (desktop is the only volume control)
+After=pipewire.service pipewire-pulse.service wireplumber.service
+Wants=pipewire.service pipewire-pulse.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/home/miz/.config/laptop/lock-volume.sh
+
+[Install]
+WantedBy=default.target

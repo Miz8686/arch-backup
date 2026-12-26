@@ -1,0 +1,13 @@
+[Unit]
+Description=Mirror desktop volume/mute onto the laptop VBAN sink (single volume control)
+After=pipewire.service pipewire-pulse.service wireplumber.service laptop-audio.service
+
+[Service]
+Type=simple
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+ExecStart=/home/miz/.config/sway/scripts/laptop-volume-sync.sh
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=Secondary laptop display (HEADLESS-1 + wayvnc)
+Documentation=man:wayvnc(1)
+# Started by sway, not by graphical-session.target.
+
+[Service]
+Type=simple
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=WAYLAND_DISPLAY=wayland-1
+ExecStart=/home/miz/.config/sway/scripts/laptop-display.sh
+# Keep the virtual output + VNC server alive for the whole session.
+Restart=always
+RestartSec=2
+KillMode=mixed
+TimeoutStopSec=5

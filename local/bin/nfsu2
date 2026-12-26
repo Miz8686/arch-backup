@@ -1,0 +1,15 @@
+#!/bin/bash
+# NFS Underground 2 — portable Wine launcher
+# No services, no daemons, no autostart: nothing here runs until you launch it.
+export WINEPREFIX="$HOME/Games/wineprefix"
+export WINEDEBUG=-all
+# the widescreen fix lives in dinput8.dll -> must beat Wine's builtin
+export WINEDLLOVERRIDES="dinput8=n,b;winevulkan=d"
+# wined3d is single-threaded GL; this offloads Mesa to its own thread (big win on Ivy Bridge)
+export MESA_GLTHREAD=true
+# no GL-level vsync; the game caps its own framerate
+export vblank_mode=0
+export __GL_SYNC_TO_VBLANK=0
+
+cd "$HOME/Games/NFS-Underground-2" || exit 1
+exec wine SPEED2.EXE "$@"

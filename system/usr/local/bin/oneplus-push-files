@@ -1,0 +1,10 @@
+#!/bin/bash
+# Push files from PC to phone's /sdcard/Download
+SERIAL=26d938b1
+if [ -z "$1" ]; then
+    echo "Usage: oneplus-push-files <file_or_dir>"
+    exit 1
+fi
+echo "Pushing $1 to phone..."
+adb -s $SERIAL push "$1" /sdcard/Download/ 2>&1
+echo "Done. Check phone: /sdcard/Download/"

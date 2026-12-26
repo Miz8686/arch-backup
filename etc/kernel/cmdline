@@ -1,1 +1,0 @@
-root=PARTUUID=REPLACE_ME zswap.enabled=0 rw rootfstype=ext4

@@ -1,0 +1,5 @@
+#!/bin/sh
+# PolyMC is a Qt5 app, but the session-wide theme plugin is qt6ct (needed by
+# qBittorrent, featherpad, pinentry-qt, qt6ct). Qt has no way to load both, so
+# this wrapper points just this app at qt5ct with the same Coffee-Dusk palette.
+QT_QPA_PLATFORMTHEME=qt5ct exec /usr/bin/polymc "$@"

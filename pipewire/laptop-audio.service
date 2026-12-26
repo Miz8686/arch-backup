@@ -1,0 +1,15 @@
+[Unit]
+Description=Mirror desktop audio to laptop speakers over Ethernet (VBAN)
+Documentation=man:libpipewire-module-vban-send(7) man:pw-loopback(1)
+After=pipewire.service wireplumber.service
+Wants=pipewire.service
+# Started by sway, not by graphical-session.target.
+
+[Service]
+Type=simple
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+ExecStart=/home/miz/.config/sway/scripts/laptop-audio.sh
+Restart=always
+RestartSec=2
+KillMode=mixed
+TimeoutStopSec=5

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Qt5 Settings is itself a Qt5 app; the session default is qt6ct.
+QT_QPA_PLATFORMTHEME=qt5ct exec /usr/bin/qt5ct "$@"

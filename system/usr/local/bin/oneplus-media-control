@@ -1,0 +1,34 @@
+#!/bin/bash
+# Control PC media using phone's media keys (if available) or scrcpy remote
+SERIAL=26d938b1
+
+case "$1" in
+    play)
+        adb -s $SERIAL shell "input keyevent 85" 2>/dev/null  # KEYCODE_MEDIA_PLAY_PAUSE
+        echo "Play/pause"
+        ;;
+    next)
+        adb -s $SERIAL shell "input keyevent 87" 2>/dev/null  # KEYCODE_MEDIA_NEXT
+        echo "Next track"
+        ;;
+    prev)
+        adb -s $SERIAL shell "input keyevent 86" 2>/dev/null  # KEYCODE_MEDIA_PREVIOUS
+        echo "Previous track"
+        ;;
+    mute)
+        adb -s $SERIAL shell "input keyevent 164" 2>/dev/null  # KEYCODE_VOLUME_MUTE
+        echo "Mute"
+        ;;
+    volup)
+        adb -s $SERIAL shell "input keyevent 164" 2>/dev/null  # Actually volume up
+        adb -s $SERIAL shell "input keyevent 214" 2>/dev/null  # KEYCODE_VOLUME_UP
+        echo "Volume up"
+        ;;
+    voldn)
+        adb -s $SERIAL shell "input keyevent 215" 2>/dev/null  # KEYCODE_VOLUME_DOWN
+        echo "Volume down"
+        ;;
+    *)
+        echo "Usage: oneplus-media-control {play|next|prev|mute|volup|voldn}"
+        ;;
+esac

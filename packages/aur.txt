@@ -1,5 +1,9 @@
-ani-cli
-rustdesk-bin
+bibata-cursor-theme-bin
+catppuccin-gtk-theme-mocha
+cbonsai
+metrolist-desktop-bin
+phonebox-bin
+polymc-qt5-bin
+swaylock-effects
 yay-bin
-yt-x
 zen-browser-bin

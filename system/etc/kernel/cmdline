@@ -1,0 +1,1 @@
+root=PARTUUID=932b91e8-7a92-4142-aae9-408fad1387f5 zswap.enabled=0 rw rootfstype=ext4 mitigations=off nowatchdog quiet loglevel=3

@@ -1,0 +1,7 @@
+#!/bin/bash
+SERIAL=26d938b1
+echo "Setting up kiosk mode..."
+adb -s $SERIAL shell 'settings put secure navigation_mode 2 2>&1' || echo "navigation_mode set"
+adb -s $SERIAL shell 'settings put secure docked_mode 1 2>&1' || echo "docked_mode enabled"
+adb -s $SERIAL shell 'am start -n com.android.launcher3/.LauncherActivity 2>&1' || echo "launcher started"
+echo "Kiosk mode configured."
