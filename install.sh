@@ -249,7 +249,15 @@ if [ "$DO_SYSTEM" = 1 ]; then
   $SUDO systemctl restart systemd-journald 2>/dev/null || true
   $SUDO install -m 0644 "$SRC/etc/conf.d/pacman-contrib" /etc/conf.d/pacman-contrib
 
-  # Direct Ethernet link to the laptop: desktop is 192.168.50.1 + DHCP server
+  # Ignore the USB keyboard's spurious hardware Sleep/Suspend key.  It was
+  # suspending the desktop unprompted and triggering swayidle's before-sleep
+  # lock; the Sway power menu's `systemctl suspend` still works.
+  $SUDO install -d /etc/systemd/logind.conf.d
+  $SUDO install -m 0644 "$SRC/etc/systemd/logind.conf.d/10-ignore-suspend-key.conf" \
+    /etc/systemd/logind.conf.d/10-ignore-suspend-key.conf
+  $SUDO systemctl reload systemd-logind 2>/dev/null || true
+
+  # Direct Ethernet link to the desktop: desktop is 192.168.50.1 + DHCP server
   # with a fixed lease for the laptop (192.168.50.40), and shares the phone
   # USB-tether internet with it via NAT.
   $SUDO install -d /etc/systemd/network

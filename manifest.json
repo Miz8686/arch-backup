@@ -134,6 +134,11 @@
     "wait_online": "systemd-networkd-wait-online --any drop-in; enp2s0-nat.service now orders only after systemd-networkd (not network-online.target), so the ~3.4s laptop-Ethernet carrier wait no longer blocks boot",
     "boot_measured": "10.24s total (2.84s firmware + 0.46s loader + 2.25s kernel + 4.68s userspace) measured before the enp2s0-nat ordering change; ~3.4s of that userspace was the blocking wait-online, now removed from the boot critical chain"
   },
+  "lock_suspend_fix": {
+    "cause": "USB keyboard System Control/Consumer Control emitted KEY_SLEEP spuriously; systemd-logind logged 'Suspend key pressed short', suspended, and swayidle before-sleep locked the screen",
+    "fix": "/etc/systemd/logind.conf.d/10-ignore-suspend-key.conf sets HandleSuspendKey=ignore, HandleSuspendKeyLongPress=ignore, HandleHibernateKey=ignore, HandleHibernateKeyLongPress=ignore; reloaded systemd-logind",
+    "suspend_still_works": "yes, via Sway power menu -> systemctl suspend (bypasses logind key handling)"
+  },
   "cleanup": {
     "freed_approx": "~13 GiB (/home 55G -> 45G, / 18G -> 15G: 9.1G old Trash, 3.2G paccache -rk1, journal vacuum to ~200M, yay/pip caches)",
     "orphans_removed": "9 orphan packages (31 packages total including pulled-in deps); pacman -Qtdq now empty",
