@@ -127,7 +127,8 @@ uinstall 0644 "$REPO_DIR/pipewire/laptop-volume-sync.service" \
   "$HOME/.config/systemd/user/laptop-volume-sync.service"
 fix_home "$HOME/.config/systemd/user/laptop-volume-sync.service"
 
-# --- OnePlus 8T microphone user unit (script + udev rule come from --system)
+# --- OnePlus 8T microphone user unit (optional; disabled by default to avoid
+# USB keyboard latency because scrcpy shares the keyboard's USB controller)
 uinstall 0644 "$REPO_DIR/system/user/oneplus-mic.service" \
   "$HOME/.config/systemd/user/oneplus-mic.service"
 
@@ -203,7 +204,9 @@ done
 # --- user systemd units --------------------------------------------------
 if command -v systemctl >/dev/null 2>&1; then
   as_user systemctl --user daemon-reload 2>/dev/null || true
-  for unit in laptop-volume-sync.service oneplus-mic.service; do
+  # oneplus-mic.service is intentionally NOT enabled; see README (USB keyboard lag)
+  as_user systemctl --user disable oneplus-mic.service 2>/dev/null || true
+  for unit in laptop-volume-sync.service; do
     if ! as_user systemctl --user enable "$unit" 2>/dev/null; then
       umkdir "$HOME/.config/systemd/user/default.target.wants"
       ln -sf "$HOME/.config/systemd/user/$unit" "$HOME/.config/systemd/user/default.target.wants/$unit" 2>/dev/null || true
@@ -270,9 +273,12 @@ if [ "$DO_SYSTEM" = 1 ]; then
   $SUDO install -m 0644 "$SRC/etc/systemd/system/sshd.service.d/10-laptop-address.conf" \
     /etc/systemd/system/sshd.service.d/10-laptop-address.conf
 
-  # udev rules: CPU governor, SSD scheduler, OnePlus mic trigger, EDL mode
+  # udev rules: CPU governor, SSD scheduler, EDL mode; OnePlus mic trigger is
+  # installed as .disabled (scrcpy on the shared USB controller caused keyboard lag)
   $SUDO install -d /etc/udev/rules.d
   $SUDO install -m 0644 "$SRC/etc/udev/rules.d/"*.rules /etc/udev/rules.d/
+  $SUDO rm -f /etc/udev/rules.d/99-oneplus-mic.rules
+  $SUDO install -m 0644 "$SRC/etc/udev/rules.d/99-oneplus-mic.rules.disabled" /etc/udev/rules.d/99-oneplus-mic.rules.disabled
   $SUDO udevadm control --reload-rules 2>/dev/null || true
 
   # Ly display manager: autologin into Sway, Moonlit-Ember palette, clear_password

@@ -1,1 +1,0 @@
-ACTION=="add", SUBSYSTEM=="usb", ATTRS{idVendor}=="22d9", ATTRS{idProduct}=="908c", ENV{XDG_RUNTIME_DIR}="/run/user/1000", RUN+="/usr/bin/su miz -c 'systemctl --user start oneplus-mic.service'"

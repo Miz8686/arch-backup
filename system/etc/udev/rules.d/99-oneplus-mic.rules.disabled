@@ -1,0 +1,13 @@
+# Disabled to prevent USB keyboard input latency.
+# The OnePlus 8T (Bus 002) and the USB keyboard share the same Intel EHCI
+# controller / rate-matching hub. Streaming the phone microphone through
+# scrcpy kept extra USB URBs/interrupts constantly active and made the USB
+# keyboard noticeably laggy.  Keyboard polling is also pinned to 1 ms with
+# usbhid.kbpoll=1.
+#
+# To re-enable the phone mic, move the keyboard to a port on the other USB
+# controller (Bus 001, with the mouse), then rename this file back to
+# 99-oneplus-mic.rules, run: udevadm control --reload-rules
+# and: systemctl --user enable --now oneplus-mic.service
+#
+# ACTION=="add", SUBSYSTEM=="usb", ATTRS{idVendor}=="22d9", ATTRS{idProduct}=="908c", ENV{XDG_RUNTIME_DIR}="/run/user/1000", RUN+="/usr/bin/su miz -c 'systemctl --user start oneplus-mic.service'"

@@ -36,11 +36,11 @@ echo "==> [3/5] Restoring user + system configs (install.sh --system)..."
 
 echo "==> [4/5] Enabling user services..."
 systemctl --user daemon-reload 2>/dev/null || true
-if systemctl --user enable laptop-volume-sync.service oneplus-mic.service 2>/dev/null; then
+if systemctl --user enable laptop-volume-sync.service 2>/dev/null; then
     :
 else
     mkdir -p "$HOME/.config/systemd/user/default.target.wants"
-    for unit in laptop-volume-sync.service oneplus-mic.service; do
+    for unit in laptop-volume-sync.service; do
         ln -sf "$HOME/.config/systemd/user/$unit" \
             "$HOME/.config/systemd/user/default.target.wants/$unit"
     done
@@ -59,7 +59,8 @@ cat <<'EOF'
 ║     system/boot/limine.conf — update disk UUIDs/PARTUUID     ║
 ║     for a new disk and copy to /boot/EFI/BOOT/limine.conf.   ║
 ║  2. Reboot (Ly logs miz straight into Sway).                 ║
-║  3. Connect the OnePlus 8T via USB and authorize ADB once.   ║
+║  3. Connect the OnePlus 8T via USB (tethering); authorize    ║
+║     ADB only if you re-enable phone mic — see README.md.     ║
 ║  4. Open Zen -> Settings -> enable DRM content if needed.    ║
 ║  See README.md for laptop-side setup and details.            ║
 ╚══════════════════════════════════════════════════════════════╝

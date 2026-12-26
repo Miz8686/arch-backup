@@ -52,7 +52,7 @@
     "server": "pipewire + wireplumber",
     "laptop_mirror": "VBAN sink laptop_speakers (Laptop Speakers (network)) -> 192.168.50.40:6980; laptop-audio.service runs pw-loopback capturing the built-in ALSA sink monitor into it",
     "volume_sync": "laptop-volume-sync.service mirrors whichever non-VBAN default sink's volume/mute onto laptop_speakers (skips if laptop_speakers itself is default); laptop-volume.service locks the laptop built-in sink at 100% unmuted",
-    "oneplus_mic": "OnePlus 8T -> ADB/scrcpy audio-only -> phone-mic-sink -> virtual source phone-mic-input; one-shot routing (no permanent pactl polling loop)"
+    "oneplus_mic": "Optional OnePlus 8T -> ADB/scrcpy audio-only -> phone-mic-sink -> virtual source phone-mic-input; helper/unit retained but disabled by default because scrcpy streaming over the shared USB controller caused USB keyboard lag; default source is built-in analog mic when disabled"
   },
   "laptop_integration": {
     "desktop_ethernet": "enp2s0 static 192.168.50.1/24, systemd-networkd DHCP server with static lease 10:c3:7b:bf:de:14 -> 192.168.50.40, enp2s0-nat.service NATs via phone USB-tether uplink enp0s29u1u1",
@@ -83,8 +83,7 @@
     "mako",
     "polkit-gnome-authentication-agent-1",
     "wl-paste watchers -> cliphist",
-    "autotiling-rs",
-    "oneplus-mic.service (default.target + udev USB trigger; exits cleanly when phone absent)"
+    "autotiling-rs"
   ],
   "systemd_services": {
     "system_enabled": [
@@ -107,8 +106,7 @@
       "pipewire-pulse.socket",
       "wireplumber.service",
       "p11-kit-server.socket",
-      "laptop-volume-sync.service",
-      "oneplus-mic.service"
+      "laptop-volume-sync.service"
     ],
     "user_started_by_sway": [
       "waybar.service",
@@ -163,8 +161,8 @@
     "vnc_password": "placeholder CHANGE_ME_VNC_PASSWORD in wayvnc/config and laptop/laptop-viewer.sh; install.sh fills it from VNC_PASSWORD or generates one, laptop/setup-laptop.sh prompts or takes VNC_PASSWORD"
   },
   "keyboard_latency_fix": {
-    "cause": "USB keyboard c0f4:02f5 is a low-speed 1.5Mbps device advertising bInterval=10ms (100Hz polling); each keypress could wait up to 10ms before the host polled it",
-    "fix": "kernel cmdline usbhid.kbpoll=1 sets usbhid polling interval to 1ms; live session applied by setting /sys/module/usbhid/parameters/kbpoll=1 and rebinding 2-1.5:1.0/1.1; persisted in /boot/EFI/BOOT/limine.conf and /etc/kernel/cmdline",
-    "verified": "kbpoll=1 active; keyboard interfaces rebound; Sway reopened /dev/input/event3; no USB/HID errors"
+    "cause": "Two factors: (1) the low-speed c0f4:02f5 keyboard advertised bInterval=10ms (100Hz polling), and (2) the OnePlus 8T microphone scrcpy stream ran continuously over the same Intel EHCI controller / rate-matching hub as the keyboard (Bus 002), adding ~140 USB URBs/s and IRQs and causing severe keyboard lag; stopping oneplus-mic.service eliminated the lag.",
+    "fix": "usbhid.kbpoll=1 persisted in /boot/EFI/BOOT/limine.conf and /etc/kernel/cmdline (1ms keyboard polling); oneplus-mic.service disabled and udev trigger moved to /etc/udev/rules.d/99-oneplus-mic.rules.disabled so scrcpy does not restart at boot or on phone USB connect; default audio source restored to built-in analog mic. Optional re-enable only after moving the keyboard to Bus 001.",
+    "verified": "kbpoll=1 active; oneplus-mic inactive/disabled; no udev trigger; no scrcpy process; default source built-in analog; user confirmed keyboard lag gone after stopping the phone-mic service."
   }
 }
